@@ -1,36 +1,103 @@
 # Customer Support AI
 
-Portfolio-grade customer support assistant built with Python, FastAPI, RAG, escalation logic, and evaluation workflows.
+**A retrieval-grounded customer-support system with citations, human handoff, and measurable quality checks.**
 
-## Goal
+[![Quality checks](https://github.com/kaungkhantnaynay/Customer_Support_Chat_Bot/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/kaungkhantnaynay/Customer_Support_Chat_Bot/actions/workflows/quality.yml)
 
-Build a realistic AI support system that can:
+Python · FastAPI · SQLAlchemy · PostgreSQL/pgvector · OpenAI (optional) · Docker · pytest · GitHub Actions
 
-- Answer customer questions using a knowledge base.
-- Cite retrieved sources.
-- Escalate risky or low-confidence conversations to a human ticket queue.
-- Store conversations and feedback.
-- Provide admin analytics.
-- Run automated tests and AI evaluation checks.
+[Demo walkthrough](#demo-walkthrough) · [Quick start](#quick-start) · [Architecture](#architecture) · [Evaluation results](#evaluation-results) · [BeanCo integration](#beanco-integration)
 
-## Planned Stack
+## Why this project
 
-- Python 3.12+
-- FastAPI
-- SQLAlchemy
-- PostgreSQL + pgvector in production
-- SQLite for local development
-- OpenAI API for generation and embeddings
-- pytest + Ruff
-- Custom offline and live evaluation workflows for RAG quality checks
+Customer-support automation needs to do more than generate plausible answers. It needs to show its evidence, decline unsupported questions, and hand sensitive cases to a human. This project implements that complete workflow, from a browser chat interface to a persisted support ticket, with evaluation and deployment tooling.
+
+- **Grounded support:** retrieves relevant policy documents and returns source citations.
+- **Human handoff:** escalates billing, account, or low-confidence cases to a protected ticket dashboard.
+- **Application integration:** connects to the [BeanCo storefront](https://github.com/kaungkhantnaynay/beanco-mini-e-commerce) through a bounded server-side Next.js proxy; commerce credentials are not sent to the assistant.
+- **Engineering quality:** versioned database migrations, conversation-scoped access tokens, reproducible offline tests and evaluation reports, plus Docker and CI.
+
+## Evaluation results
+
+Fresh local verification against the repository on **December 30, 2026**, with Python 3.12 and locked dependencies:
+
+| Check | Result |
+| --- | ---: |
+| pytest | 98 passed, 3 PostgreSQL-only tests skipped |
+| Ruff | Passed |
+| General offline evaluation | 27 scenarios, 138/138 checks passed |
+| BeanCo offline evaluation | 11 scenarios, 55/55 checks passed |
+| Browser smoke check | Cited answer, ticket creation and authenticated ticket review passed |
+
+The offline checks measure retrieval, citations, grounding, refusal, escalation, and conversation continuity. They are **not** live-model accuracy measurements. Live model calibration has not yet been completed, and production deployment is pending verification. See [verification details](docs/VERIFICATION.md) and [live evaluation](docs/LIVE_AI_EVALUATION.md).
+
+## Demo walkthrough
+
+These are actual screenshots captured against a fresh local SQLite database in offline mode on **December 30, 2026**. All questions and ticket data are synthetic. No API key, live customer data, or OpenAI credits were used.
+
+### 1. Grounded answer
+
+Ask “How long does express shipping take?” The assistant retrieves the shipping policy, answers with a citation, and leaves the escalation queue untouched.
+
+![Actual support console showing a shipping answer with source citation and no escalation](docs/screenshots/01-grounded-answer.webp)
+
+### 2. Human handoff
+
+Ask “Can I get a refund if I was charged twice?” The assistant cites the refund policy and creates a high-priority billing ticket for review instead of authorizing a refund.
+
+![Actual support console showing a cited refund answer and billing escalation to ticket 1](docs/screenshots/02-human-escalation.webp)
+
+### 3. Ticket review
+
+Open the authenticated admin workspace to inspect the escalated ticket, its reason, priority, status, and assignment.
+
+![Actual admin ticket queue showing an open high-priority billing ticket and review controls](docs/screenshots/03-ticket-review.webp)
+
+**Try it:** follow the [quick start](#quick-start) below; offline mode runs without any model API key. A hosted public demo has not yet been verified. The screenshots and local walkthrough are available immediately, without entering real customer information.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    User[Customer] --> UI[Chat UI or BeanCo proxy]
+    UI --> API[FastAPI chat API]
+    API --> Service[Chat service]
+    Service --> Retriever[Knowledge retrieval]
+    Retriever --> KB[Sample policy documents]
+    Retriever -. optional .-> Vector[(pgvector)]
+    Service --> Engine{Answer mode}
+    Engine --> Offline[Offline document excerpts]
+    Engine -. optional .-> OpenAI[OpenAI structured generation]
+    Offline --> Gate[Grounding and escalation rules]
+    OpenAI --> Gate
+    Gate --> UI
+    Gate --> Tickets[Human escalation]
+    Service --> Store[(SQLite or PostgreSQL)]
+    Tickets --> Store
+    Admin[Protected admin UI] --> TicketAPI[Ticket API] --> Store
+```
+
+| Layer | Implementation |
+| --- | --- |
+| API and contracts | FastAPI, Pydantic |
+| Retrieval and generation | Local keyword retrieval; optional OpenAI embeddings and structured generation |
+| Data | SQLAlchemy, Alembic, SQLite; PostgreSQL and pgvector support |
+| Security | Admin authentication, hashed conversation tokens, scoped feedback, server-only integration token |
+| Delivery | Docker, GitHub Actions, Render deployment blueprint |
+| Quality | pytest, Ruff, offline evaluation, separate bounded live evaluation tooling |
+
+Read the [architecture notes](docs/ARCHITECTURE.md), [BeanCo integration](docs/BEANCO_INTEGRATION.md), and [production storage guide](docs/PRODUCTION_STORAGE.md) for the detailed decisions and trade-offs.
 
 ## Quick Start
 
+Install Python 3.12+ and [uv](https://docs.astral.sh/uv/). Clone this repository and run from its root:
+
 ```bash
-uv sync
+uv sync --locked --group dev
 cp .env.example .env
-uv run python scripts/migrate_database.py
-uv run uvicorn app.main:app --reload
+# Optional: set ADMIN_PASSWORD to your own local-only value in .env to enable ticket review.
+uv run --locked python scripts/migrate_database.py
+uv run --locked uvicorn app.main:app --reload
 ```
 
 Open:
@@ -45,7 +112,7 @@ API docs:
 http://127.0.0.1:8000/docs
 ```
 
-Admin ticket workspace:
+Admin ticket workspace (sign in with `ADMIN_USERNAME` and the local `ADMIN_PASSWORD` set above):
 
 ```text
 http://127.0.0.1:8000/admin

@@ -1,5 +1,16 @@
 # Local Release Verification
 
+## Recruiter Portfolio Review - December 30, 2026
+
+- Checked the existing application using Python 3.12.16 and `uv sync --locked --group dev`.
+- `pytest -q`: 98 passed, 3 PostgreSQL-only checks skipped; one TestClient deprecation warning.
+- `ruff check .`: passed.
+- General offline evaluation: 27 scenarios, 138/138 checks passed.
+- BeanCo offline evaluation: 11 scenarios, 55/55 checks passed.
+- Captured the three screenshots in [Demo walkthrough](../README.md#demo-walkthrough) from a fresh disposable SQLite database, using offline mode and synthetic questions only.
+- Confirmed the express-shipping response had a shipping-policy citation and no ticket; the duplicate-charge question returned a refund-policy citation and ticket #1; the authenticated admin workspace showed that ticket as high-priority and open in the billing queue.
+- No live-model requests, production data, or hosting changes were made. These checks are local and do not establish hosted availability or live-model quality.
+
 ## Render Free Plan Configuration - September 18, 2026
 
 - `pytest -q`: 97 passed, 3 PostgreSQL-only checks skipped locally.

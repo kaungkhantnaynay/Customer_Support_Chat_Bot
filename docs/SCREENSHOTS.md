@@ -1,5 +1,16 @@
 # Portfolio Screenshots
 
+## Current gallery — December 30, 2026
+
+The README embeds the following fresh captures from the actual standalone app, using a disposable local SQLite database and synthetic questions in offline mode:
+
+1. [Grounded shipping answer](screenshots/01-grounded-answer.webp)
+2. [Duplicate-charge escalation](screenshots/02-human-escalation.webp)
+3. [Authenticated ticket review](screenshots/03-ticket-review.webp)
+
+No secrets or real customer data appear in the images. See [verification](VERIFICATION.md). The previous review set is described below.
+
+
 The standalone UI in this repository is the selected portfolio surface. The final
 review set was captured on September 12, 2026 against a clean local SQLite
 database with `AI_MODE=offline`.
